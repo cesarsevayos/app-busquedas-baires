@@ -24,24 +24,32 @@ const NeighborhoodCards = () => {
         Barrios destacados
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
-        {barriosDestacados.map((barrio: any, index: any) => (
+        {barriosDestacados.map((barrio: any, index: number) => (
           <div
-            key={index}
-            className="rounded-lg shadow overflow-hidden cursor-pointer"
+            key={barrio.id || index}
+            className="rounded-lg shadow overflow-hidden cursor-pointer transition hover:shadow-lg"
             onClick={() => handleBarrioClick(barrio)}
           >
-            <img
-              src={barrio.image}
-              alt={barrio.nombre}
-              className="w-full h-max object-cover aspect-video"
-            />
-            <div className="p-4">
-              <div className="flex justify-between items-center mb-1">
-                <h3 className="font-roboto font-bold">{barrio.nombre}</h3>
-                <span className="text-yellow-400">
-                  {"★".repeat(barrio.rating)}
-                </span>
+            <div className="relative">
+              <img
+                src={barrio.image}
+                alt={barrio.nombre}
+                className="w-full h-max object-cover aspect-video"
+                loading="lazy"
+              />
+              <div className="absolute top-2 right-2 flex gap-0.5">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <span
+                    key={i}
+                    className={`text-sm ${i <= barrio.rating ? "text-yellow-400" : "text-gray-300/70"}`}
+                  >
+                    ★
+                  </span>
+                ))}
               </div>
+            </div>
+            <div className="p-4">
+              <h3 className="font-roboto font-bold mb-1">{barrio.nombre}</h3>
               <p className="text-sm text-black font-roboto">
                 {barrio.descripcion}
               </p>

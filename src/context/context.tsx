@@ -19,8 +19,8 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
   const [direction, setDirection] = useState<Record<string, unknown>>({});
   const [barriosDestacados, setBarriosDestacados] = useState<any[]>([]);
   const [barrios, setBarrios] = useState<any[]>([]);
-  const [lugares, setLugares] = useState<any[]>([]);0
-  const [barrioSelected, setBarrioSelected] = useState<any[]>([]);0
+  const [lugares, setLugares] = useState<any[]>([]);
+  const [barrioSelected, setBarrioSelected] = useState<any>({});
 
   useEffect(() => {
     const fetchData = async () => {

@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { getMap } from "../app/services/map.services";
 import { useAppContext } from "../context/context";
 

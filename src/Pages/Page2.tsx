@@ -1,13 +1,13 @@
-import { Map } from "../components/Map";
-import MainLayout from "../layouts/MainLayout";
-import ImageListSection from "../components/ImageListSection";
+import { Map } from "../Components/Map";
+import MainLayout from "../Layouts/MainLayout";
+import ImageListSection from "../Components/ImageListSection";
 
 const Page2 = () => {
   return (
     <div className="h-screen">
       {" "}
       {/* pantalla completa */}
-      <MainLayout>
+      <MainLayout showSearch>
         <div className="flex h-full overflow-hidden">
           <div className="w-3/5 h-full min-h-[300px]">
             <Map />

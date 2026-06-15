@@ -1,16 +1,12 @@
 import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Popup,
-  Circle,
-  Tooltip,
-  FeatureGroup,
-} from "react-leaflet";
-import L from "leaflet";
-import { useEffect, useMemo, useRef, useState } from "react";
+  GoogleMap,
+  MarkerF,
+  CircleF,
+  InfoWindowF,
+} from "@react-google-maps/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppContext } from "../context/context";
-import "leaflet/dist/leaflet.css";
+import { useGoogleMaps } from "../context/GoogleMapsProvider";
 
 // 🎨 Paleta fija de colores fuertes
 const PALETTE = [
@@ -24,37 +20,49 @@ const PALETTE = [
   "#CA8A04",
 ];
 
-// 📍 Función para calcular bounds
-const getBounds = (lugares: any[]) => {
-  if (!lugares?.length) return null;
-  const b = L.latLngBounds([]);
-  lugares.forEach((lugar) => {
-    b.extend([lugar.coordenadas.lat, lugar.coordenadas.lon]);
-  });
-  return b.pad(0.2);
-};
+const containerStyle = { width: "100%", height: "100%" };
 
 export const Map = () => {
   const { positionMap, lugares } = useAppContext();
   const [showRadios, setShowRadios] = useState(true);
-  const mapRef = useRef<L.Map | null>(null);
+  const [activeMarker, setActiveMarker] = useState<number | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
 
-  const center: [number, number] = [positionMap.lat, positionMap.lon];
+  const center = useMemo(
+    () => ({ lat: positionMap.lat, lng: positionMap.lon }),
+    [positionMap.lat, positionMap.lon]
+  );
+
   const DEFAULT_RADIO = 500;
+
+  const { isLoaded } = useGoogleMaps();
 
   // 🎨 Asignar colores según la cantidad de lugares
   const colors = useMemo(() => {
-    return lugares.map((_, idx) => PALETTE[idx % PALETTE.length]);
+    return lugares.map((_: any, idx: number) => PALETTE[idx % PALETTE.length]);
   }, [lugares]);
 
-  // 📍 Bounds dinámicos
-  const bounds = useMemo(() => getBounds(lugares), [lugares]);
+  // 📍 Fit bounds cuando cambian los lugares
+  const onLoad = useCallback((map: google.maps.Map) => {
+    mapRef.current = map;
+  }, []);
 
   useEffect(() => {
-    if (mapRef.current && bounds) {
-      mapRef.current.fitBounds(bounds, { padding: [20, 20] });
-    }
-  }, [bounds]);
+    if (!mapRef.current || !lugares?.length) return;
+    const bounds = new google.maps.LatLngBounds();
+    lugares.forEach((lugar: any) => {
+      bounds.extend({ lat: lugar.coordenadas.lat, lng: lugar.coordenadas.lon });
+    });
+    mapRef.current.fitBounds(bounds, 40);
+  }, [lugares]);
+
+  if (!isLoaded) {
+    return (
+      <div className="w-full h-full flex items-center justify-center text-gray-500">
+        Cargando mapa…
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full relative">
@@ -66,64 +74,76 @@ export const Map = () => {
         {showRadios ? "Ocultar radios" : "Mostrar radios"}
       </button>
 
-      <MapContainer
+      <GoogleMap
+        mapContainerStyle={containerStyle}
         center={center}
         zoom={15}
-        scrollWheelZoom
-        className="w-full h-full z-0"
-        whenCreated={(map) => (mapRef.current = map)}
+        onLoad={onLoad}
+        options={{ scrollwheel: true }}
       >
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        {lugares.map((lugar: any, idx: number) => {
+          const pos = {
+            lat: lugar.coordenadas.lat,
+            lng: lugar.coordenadas.lon,
+          };
+          const radio = lugar.radioMetros ?? DEFAULT_RADIO;
+          const color = colors[idx];
 
-        <FeatureGroup>
-          {lugares.map((lugar, idx) => {
-            const pos: [number, number] = [
-              lugar.coordenadas.lat,
-              lugar.coordenadas.lon,
-            ];
-            const radio = lugar.radioMetros ?? DEFAULT_RADIO;
-            const color = colors[idx]; // color fijo
+          return (
+            <div key={lugar.nombre}>
+              {/* Círculo de radio */}
+              {showRadios && (
+                <CircleF
+                  center={pos}
+                  radius={radio}
+                  options={{
+                    strokeColor: color,
+                    strokeOpacity: 0.9,
+                    strokeWeight: 2,
+                    fillColor: color,
+                    fillOpacity: 0.2,
+                  }}
+                />
+              )}
 
-            return (
-              <div key={lugar.nombre}>
-                {/* Círculo de radio */}
-                {showRadios && (
-                  <Circle
-                    center={pos}
-                    radius={radio}
-                    pathOptions={{
-                      color,
-                      opacity: 0.9,
-                      weight: 2,
-                      fillColor: color,
-                      fillOpacity: 0.2,
-                    }}
-                  >
-                    <Tooltip direction="top" offset={[0, -8]} permanent>
-                      <span>{lugar.nombre}</span>
-                    </Tooltip>
-                  </Circle>
-                )}
+              {/* Marker */}
+              <MarkerF
+                position={pos}
+                label={{
+                  text: lugar.nombre,
+                  color: "#1f2937",
+                  fontSize: "11px",
+                  fontWeight: "600",
+                  className: "map-marker-label",
+                }}
+                icon={{
+                  path: google.maps.SymbolPath.CIRCLE,
+                  fillColor: color,
+                  fillOpacity: 1,
+                  strokeColor: "#ffffff",
+                  strokeWeight: 2,
+                  scale: 8,
+                }}
+                onClick={() => setActiveMarker(idx)}
+              />
 
-                {/* Marker del mismo color */}
-                <Marker
+              {/* InfoWindow (reemplaza Popup de Leaflet) */}
+              {activeMarker === idx && (
+                <InfoWindowF
                   position={pos}
-                  icon={L.divIcon({
-                    className: "custom-marker",
-                    html: `<div style="background:${color}; width:16px; height:16px; border-radius:50%; border:2px solid white;"></div>`,
-                  })}
+                  onCloseClick={() => setActiveMarker(null)}
                 >
-                  <Popup>
+                  <div>
                     <strong>{lugar.nombre}</strong>
                     <br />
                     {lugar.detalle}
-                  </Popup>
-                </Marker>
-              </div>
-            );
-          })}
-        </FeatureGroup>
-      </MapContainer>
+                  </div>
+                </InfoWindowF>
+              )}
+            </div>
+          );
+        })}
+      </GoogleMap>
     </div>
   );
 };

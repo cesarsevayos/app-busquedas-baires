@@ -6,12 +6,13 @@ const ImageListSection = () => {
 
   return (
     <section className="h-full overflow-y-auto p-4 flex flex-col gap-4">
-      {lugares.map((item: any, index: any) => (
+      {lugares.map((item: any, index: number) => (
         <Box
-          key={index}
+          key={item.nombre || index}
           imageUrl={item.image}
           title={item.nombre}
           description={item.detalle}
+          rating={item.rating}
         />
       ))}
     </section>

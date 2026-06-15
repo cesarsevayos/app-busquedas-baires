@@ -1,16 +1,19 @@
-import Header from '../components/Header';
-import Footer from '../components/Footer';
+import Header from '../Components/Header';
+import Footer from '../Components/Footer';
 
-const MainLayout = ({ children }: { children: React.ReactNode }) => {
+interface MainLayoutProps {
+  children: React.ReactNode;
+  showSearch?: boolean;
+}
+
+const MainLayout = ({ children, showSearch = false }: MainLayoutProps) => {
   return (
     <div className="flex flex-col h-full"> {/* muy importante */}
-      <Header />
+      <Header showSearch={showSearch} />
       <main className="flex-1 overflow-hidden">{children}</main>
       <Footer />
     </div>
   );
 };
-
-
 
 export default MainLayout;

@@ -1,13 +1,13 @@
-import MainLayout from "../layouts/MainLayout";
-import CommentSection from "../components/CommentSection";
-import { ImageBarrios } from "../components/MapBarrios";
-import Map2 from "../components/Map2";
+import MainLayout from "../Layouts/MainLayout";
+import CommentSection from "../Components/CommentSection";
+import { ImageBarrios } from "../Components/MapBarrios";
+import Map2 from "../Components/Map2";
 import { useAppContext } from "../context/context";
 const Page3 = () => {
   const { positionMap } = useAppContext();
 
   return (
-    <MainLayout>
+    <MainLayout showSearch>
       <div className="flex flex-col h-screen">
         {/* Mitad superior: mapas con espacio */}
         <div className="hidden lg:flex p-6 h-1/2 w-full">

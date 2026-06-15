@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useUser, SignOutButton } from "@clerk/clerk-react";
 import { ModalLogin } from "./ModalLogin";
 import { useNavigate } from "react-router-dom";
+import { useAppContext } from "../context/context";
+import useMap from "../hooks/useMap";
+import useBarrios from "../hooks/useBarrios";
 
 interface HeaderProps {
   showSearch?: boolean;
@@ -11,10 +14,29 @@ const Header = ({ showSearch = false }: HeaderProps) => {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const { isSignedIn, user } = useUser();
   const navigate = useNavigate();
+  const { positionMap, setPositionMap, setLugares, setBarrioSelected } = useAppContext();
+  const { getPositionMap } = useMap();
+  const { getLugares } = useBarrios();
+  const [searchQuery, setSearchQuery] = useState(positionMap?.barrio || "");
 
   const goHome = () => {
-    navigate("/"); // Navega al path inicial
+    navigate("/");
   };
+
+  const handleSearch = async (value: string) => {
+    if (!value.trim()) return;
+    const resp = await getPositionMap(value);
+    if (resp) {
+      const dataLugares = await getLugares(resp.barrio);
+      if (dataLugares?.lugares) {
+        setLugares(dataLugares.lugares);
+      }
+      setPositionMap(resp);
+      setBarrioSelected({ nombre: resp.barrio });
+      navigate("/page2");
+    }
+  };
+
   return (
     <header className="h-16 flex items-center justify-between px-4 py-2 shadow border-b bg-white font-roboto">
       <span
@@ -24,11 +46,21 @@ const Header = ({ showSearch = false }: HeaderProps) => {
         LOGO
       </span>
       {showSearch && (
-        <input
-          type="text"
-          placeholder="🔍 Búsqueda"
-          className="w-1/2 px-4 py-2 border rounded-lg focus:outline-none focus:ring"
-        />
+        <div className="flex-1 max-w-lg mx-4">
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+            <input
+              type="text"
+              placeholder="Buscar por barrio"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSearch(searchQuery);
+              }}
+              className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+        </div>
       )}
 
       <div className="flex items-center gap-4">
@@ -36,7 +68,7 @@ const Header = ({ showSearch = false }: HeaderProps) => {
           <>
             <button
               onClick={() => setIsLoginOpen(true)}
-              className="bg-blue-500 text-white px-4 py-2 rounded"
+              className="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-600 transition"
             >
               Ingresar
             </button>

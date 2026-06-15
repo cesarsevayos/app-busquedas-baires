@@ -1,7 +1,10 @@
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { useMemo, useRef, useEffect } from "react";
+import {
+  GoogleMap,
+  MarkerF,
+  InfoWindowF,
+} from "@react-google-maps/api";
+import { useMemo, useState } from "react";
+import { useGoogleMaps } from "../context/GoogleMapsProvider";
 
 type Props = {
   lat?: number;
@@ -19,49 +22,55 @@ export default function StreetAreaMap({
   className = "w-full h-[420px]",
 }: Props) {
   const hasCenter = Number.isFinite(lat) && Number.isFinite(lon);
-  const center = useMemo<[number, number]>(
-    () => (hasCenter ? [lat as number, lon as number] : [-34.6037, -58.3816]),
+  const center = useMemo(
+    () =>
+      hasCenter
+        ? { lat: lat as number, lng: lon as number }
+        : { lat: -34.6037, lng: -58.3816 },
     [hasCenter, lat, lon]
   );
 
-  const mapRef = useRef<L.Map | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const invalidate = () => map.invalidateSize({ animate: false });
-    const t = window.setTimeout(invalidate, 50);
-    window.addEventListener("resize", invalidate);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("resize", invalidate);
-    };
-  }, []);
+  const { isLoaded } = useGoogleMaps();
+
+  if (!isLoaded) {
+    return (
+      <div className={`${className} flex items-center justify-center text-gray-500`}>
+        Cargando mapa…
+      </div>
+    );
+  }
 
   return (
     <div className={className}>
-      <MapContainer
+      <GoogleMap
+        mapContainerStyle={{ width: "100%", height: "100%" }}
         center={center}
         zoom={zoom}
-        scrollWheelZoom
-        className="w-full h-full"
-        key={`${center[0]}-${center[1]}`}
+        options={{ scrollwheel: true }}
       >
-        <TileLayer
-          attribution="&copy; OpenStreetMap &copy; CARTO"
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
-"
-        />
         {hasCenter && (
-          <Marker position={center}>
-            <Popup>
-              <strong>{title}</strong>
-              <div>Lat: {center[0].toFixed(5)}</div>
-              <div>Lon: {center[1].toFixed(5)}</div>
-            </Popup>
-          </Marker>
+          <>
+            <MarkerF
+              position={center}
+              onClick={() => setShowInfo(true)}
+            />
+            {showInfo && (
+              <InfoWindowF
+                position={center}
+                onCloseClick={() => setShowInfo(false)}
+              >
+                <div>
+                  <strong>{title}</strong>
+                  <div>Lat: {center.lat.toFixed(5)}</div>
+                  <div>Lon: {center.lng.toFixed(5)}</div>
+                </div>
+              </InfoWindowF>
+            )}
+          </>
         )}
-      </MapContainer>
+      </GoogleMap>
     </div>
   );
 }
